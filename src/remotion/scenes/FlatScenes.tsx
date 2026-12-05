@@ -276,7 +276,8 @@ const FlatBullets: React.FC<SceneProps> = ({ scene, storyboard }) => {
   const reveals = useReveals(scene, all, bulletSpacing);
   const itemReveals = titled ? reveals.slice(1) : reveals;
   const size = listSize(layout, items);
-  const cardIn = Math.min(...reveals, 30);
+  // The card comes with its first line (the title, else the first item), never empty before it.
+  const cardIn = reveals[0] ?? 30;
   return (
     <FlatPage storyboard={storyboard}>
       <TopMark storyboard={storyboard} />
@@ -287,11 +288,25 @@ const FlatBullets: React.FC<SceneProps> = ({ scene, storyboard }) => {
           <Appear delay={cardIn - 4} from="left" style={{ width: '100%' }}>
             <Card edge={theme.palette.primary}>
               {title ? <div style={{ fontFamily: theme.headingFont, fontWeight: 800, fontSize: size * 1.15, color: theme.palette.primary, marginBottom: size * 0.5 }}>{title}</div> : null}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: size * 0.45 }}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {items.map((item, i) => {
                   const p = spring({ frame: frame - itemReveals[i]!, fps, config: CALM });
+                  // The card grows line by line: a line not yet said takes no room.
+                  const grown = Math.min(1, Math.max(0, p));
                   return (
-                    <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: size * 0.5, opacity: interpolate(p, [0, 0.6], [0, 1], { extrapolateRight: 'clamp' }), transform: `translateX(${(1 - p) * -size}px)` }}>
+                    <div
+                      key={i}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'baseline',
+                        gap: size * 0.5,
+                        maxHeight: grown * size * 4,
+                        marginTop: i > 0 ? grown * size * 0.45 : 0,
+                        overflow: 'hidden',
+                        opacity: interpolate(p, [0, 0.6], [0, 1], { extrapolateRight: 'clamp' }),
+                        transform: `translateX(${(1 - p) * -size}px)`,
+                      }}
+                    >
                       <span style={{ width: size * 0.36, height: size * 0.36, borderRadius: '50%', background: theme.palette.accent, flexShrink: 0, transform: `translateY(-${size * 0.08}px)` }} />
                       <span style={{ fontFamily: theme.bodyFont, fontWeight: 600, fontSize: size, color: theme.palette.text, lineHeight: 1.3 }}>{item}</span>
                     </div>

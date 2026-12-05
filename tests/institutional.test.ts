@@ -49,3 +49,13 @@ describe('institutional (flat) style', () => {
     expect(applyAnimations(sb, style).scenes[0]!.transitionOut.type).toBe('fade');
   });
 });
+
+describe('song styles', () => {
+  it('describes Congolese rumba and zouk to the composer by their own sound', async () => {
+    const { styleTags } = await import('../src/providers/music/elevenlabs-song');
+    expect(styleTags('Rumba congolaise')[0]).toBe('Congolese rumba music');
+    expect(styleTags('Rumba congolaise').join(' ')).toMatch(/soukous|sebene/);
+    expect(styleTags('Zouk')[0]).toBe('zouk music');
+    expect(styleTags('Afropop')).toEqual(['Afropop music']);
+  });
+});

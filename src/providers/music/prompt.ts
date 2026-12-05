@@ -30,6 +30,7 @@ const GENRES: Array<[RegExp, string]> = [
   [/gnaoua|gnawa/, 'gnawa, guembri'],
   [/rai\b/, 'raï'],
   [/zouk/, 'zouk'],
+  [/rumba|soukous|ndombolo/, 'congolese rumba, soukous guitars'],
   [/hip[- ]?hop|rap\b/, 'hip hop beat'],
   [/electro|techno|house/, 'electronic'],
   [/jazz/, 'jazz'],

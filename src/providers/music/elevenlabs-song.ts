@@ -22,6 +22,20 @@ export interface ComposedSong {
   songId?: string;
 }
 
+/**
+ * What a style of the form means to the composer: African and Caribbean genres get their own
+ * instruments and grooves, so "Rumba congolaise" is not read as a Cuban or ballroom rumba.
+ */
+const STYLE_TAGS: Array<[RegExp, string[]]> = [
+  [/rumba|soukous|ndombolo/i, ['Congolese rumba music', 'soukous-style interlocking clean electric lead guitars', 'sebene guitar break', 'warm Lingala-style vocal harmonies', 'bass and rumba percussion groove']],
+  [/zouk/i, ['zouk music', 'French Antilles zouk love groove', 'smooth syncopated drum machine and percussion', 'lush synth pads', 'romantic sensual vocals']],
+  [/coup[eé][- ]d[eé]cal[eé]/i, ['coupé-décalé music', 'Ivorian dance music', 'fast festive percussion']],
+  [/gnaoua|gnawa/i, ['gnawa music', 'guembri bass lute', 'krakeb metal castanets', 'call-and-response chants']],
+];
+
+/** Composer styles for the chosen song style (its own name when it has no special tags). */
+export const styleTags = (style: string): string[] => STYLE_TAGS.find(([re]) => re.test(style))?.[1] ?? [`${style} music`];
+
 const MIN_CHUNK_MS = 3000;
 const MAX_CHUNK_MS = 120_000;
 
@@ -99,7 +113,7 @@ export class ElevenLabsSongProvider {
     if (problem) throw new ProviderError('elevenlabs-music', `Invalid lyrics (${problem}): at most ${MAX_SECTION_LINES} lines per section, each no longer than 200 characters.`);
     const durationSec = Math.max(3, Math.min(600, Math.round(request.durationSec)));
     const styles = [
-      `${request.style} music`,
+      ...styleTags(request.style),
       `${request.mood} mood`,
       'song with vocals',
       'sing the provided lyrics',
