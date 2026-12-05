@@ -47,7 +47,9 @@ export const validateStoryboard = (input: unknown, options: ValidateOptions = {}
     if (!scene.headline.trim() && scene.kind !== 'image') errors.push(`${where}: empty headline`);
     if ((scene.kind === 'bullets' || scene.kind === 'steps') && scene.items.length === 0) errors.push(`${where}: ${scene.kind} scene without items`);
     if (scene.kind === 'stat' && !scene.stat?.value) errors.push(`${where}: stat scene without value`);
-    if (scene.items.length > 5) warnings.push(`${where}: only the first 5 items are displayed`);
+    // Flat cards list a title line and six items.
+    const shown = sb.theme.look === 'flat' && scene.kind === 'bullets' ? 7 : 5;
+    if (scene.items.length > shown) warnings.push(`${where}: only the first ${shown} items are displayed`);
     if (scene.headline.replace(/\*/g, '').length > 90) warnings.push(`${where}: headline is long (${scene.headline.length} chars)`);
     const t = scene.transitionOut;
     if (i < sb.scenes.length - 1 && t.type !== 'none' && transitionLength(sb.scenes, i) < t.durationInFrames) {

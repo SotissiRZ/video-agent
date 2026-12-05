@@ -10,6 +10,8 @@ export const Watermark: React.FC<{ storyboard: Storyboard }> = ({ storyboard }) 
   const layout = useLayout();
   const { brand, theme } = storyboard;
   if (!brand.showWatermark || (!brand.logo && !brand.name)) return null;
+  // Flat layouts draw the logo themselves, centred at the top of each scene.
+  if (theme.look === 'flat') return null;
   // The opening title and the closing scene already show the logo large: the corner mark waits for
   // the first one to end and leaves before the last one, so the logo is never on screen twice.
   const scenes = storyboard.scenes;

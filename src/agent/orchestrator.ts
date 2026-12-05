@@ -442,7 +442,7 @@ export class VideoAgent {
       {
         sources: style.mediaSources ?? this.config.env.VIDEO_AGENT_MEDIA_SOURCES,
         imageDirection: style.imageDirection,
-        coverage: options.mediaCoverage ?? this.config.env.VIDEO_AGENT_MEDIA_COVERAGE,
+        coverage: options.mediaCoverage ?? style.mediaCoverage ?? this.config.env.VIDEO_AGENT_MEDIA_COVERAGE,
         stockVideos: this.config.env.VIDEO_AGENT_STOCK_VIDEOS,
         maxGeneratedImages: this.config.env.VIDEO_AGENT_MAX_GENERATED_IMAGES,
         maxGeneratedClips: this.config.env.VIDEO_AGENT_MAX_GENERATED_CLIPS,

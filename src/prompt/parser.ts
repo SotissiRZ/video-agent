@@ -198,7 +198,8 @@ export const parseAudience = (text: string): string | undefined => {
 const STYLE_HINTS: Record<string, string[]> = {
   minimal: ['minimal', 'minimaliste', 'epure', 'epuree', 'sobre', 'clean'],
   vibrant: ['vibrant', 'colore', 'coloree', 'dynamique', 'energique', 'energetic', 'punchy', 'flashy', 'pop'],
-  corporate: ['corporate', 'professionnel', 'professionnelle', 'professional', 'institutionnel', 'institutionnelle', 'b2b', 'serieux', 'serieuse'],
+  institutional: ['institutionnel', 'institutionnelle', 'institutional', 'flat design', 'design plat', 'infographie', 'infographic', 'communique officiel', 'annonce officielle'],
+  corporate: ['corporate', 'professionnel', 'professionnelle', 'professional', 'b2b', 'serieux', 'serieuse'],
   elegant: ['elegant', 'elegante', 'luxe', 'luxury', 'premium', 'chic', 'haut de gamme', 'sombre', 'dark', 'cinematique', 'cinematic'],
   playful: ['ludique', 'playful', 'fun', 'amusant', 'amusante', 'enfants', 'kids', 'cartoon', 'joyeux', 'joyeuse'],
   // Opt-in only: unambiguous words ("notre futur magasin" must stay natural).
