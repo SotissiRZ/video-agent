@@ -160,12 +160,15 @@ export interface DirectionInput {
 
 export const directVideo = async (llm: LLMProvider, input: DirectionInput, signal?: AbortSignal): Promise<Direction> => {
   const { brief } = input;
-  const styles = Object.values(STYLES).map((s) => `${s.id}: ${s.description}`).join('\n');
+  const styles = Object.values(STYLES)
+    .map((s) => `${s.id}: ${s.description}${s.directorGuide ? `\n  Writing scenes for this style: ${s.directorGuide}` : ''}`)
+    .join('\n');
+  const chosenGuide = input.styleLocked ? STYLES[brief.styleId]?.directorGuide : undefined;
   const languages = LANGUAGE_CODES.map((code) => `${code} (${getLanguage(code)?.name ?? code})`).join(', ');
   const settings = [
     `Format: ${brief.width}x${brief.height} (${brief.width < brief.height ? 'vertical' : brief.width > brief.height ? 'landscape' : 'square'}).`,
     input.durationLocked ? `Duration: exactly ${brief.durationSec} seconds (set by the customer).` : `Duration detected: ${brief.durationSec} seconds (use what the request says if it says otherwise${input.maxDurationSec ? `, at most ${input.maxDurationSec} s` : ''}).`,
-    input.styleLocked ? `Style: ${brief.styleId} (chosen by the customer).` : `Style ids you can choose from:\n${styles}`,
+    input.styleLocked ? `Style: ${brief.styleId} (chosen by the customer).${chosenGuide ? `\nWriting scenes for this style: ${chosenGuide}` : ''}` : `Style ids you can choose from:\n${styles}`,
     input.languageLocked ? `Language: ${getLanguage(brief.locale)?.name ?? brief.locale} (chosen by the customer).` : `Language codes: ${languages}. Default: the language of the request.`,
     brief.brand && `Brand name: ${brief.brand}.`,
     brief.productPhotos?.length && `Customer product photos (they will appear in the video):\n${brief.productPhotos.map((d, i) => `${i + 1}. ${d}`).join('\n')}`,

@@ -29,11 +29,18 @@ export interface StyleDefinition {
   ctaBackground?: Background['variant'];
   /** Media sources for this style (default: VIDEO_AGENT_MEDIA_SOURCES). */
   mediaSources?: Array<'assets' | 'stock' | 'ai'>;
+  /** Which scenes get a photo or a clip with this style (default: VIDEO_AGENT_MEDIA_COVERAGE). */
+  mediaCoverage?: 'all' | 'visual' | 'none';
+  /** The style keeps its own calm cuts: the AI director's whips and zooms are not used. */
+  ownCuts?: boolean;
+  /** How the AI director should write scenes for this style's layouts. */
+  directorGuide?: string;
 }
 
-const theme = (id: string, partial: Omit<Theme, 'id' | 'headingFont' | 'bodyFont' | 'glow'> & Partial<Theme>): Theme => ({
+const theme = (id: string, partial: Omit<Theme, 'id' | 'headingFont' | 'bodyFont' | 'glow' | 'look'> & Partial<Theme>): Theme => ({
   id,
   glow: false,
+  look: 'default',
   headingFont: `'${HEADING_FONT}', '${HEADING_FONT_EXT}', '${ARABIC_FONT}', ${FALLBACK}`,
   bodyFont: `'${BODY_FONT}', '${BODY_FONT_EXT}', '${ARABIC_FONT}', ${FALLBACK}`,
   ...partial,
@@ -147,6 +154,49 @@ export const STYLES: Record<string, StyleDefinition> = {
     transitions: ['push', 'whip', 'fade'],
     transitionSeconds: 0.5,
     subtitleStyle: 'boxed',
+  },
+  institutional: {
+    id: 'institutional',
+    label: 'Institutional',
+    description:
+      'Flat institutional design in the brand colours: white page, diagonal colour band, small logo on top, labels, headings and information cards that appear with the voice, no photos. For associations, institutions, schools, unions, official announcements, calls for applications, elections, events and notices.',
+    theme: theme('institutional', {
+      palette: {
+        background: '#FFFFFF',
+        // Statement scenes: a deep shade of the primary colour.
+        backgroundAlt: '#0E2A5C',
+        surface: '#FFFFFF',
+        primary: '#1D4ED8',
+        secondary: '#FACC15',
+        accent: '#DC2626',
+        text: '#1F2937',
+        mutedText: '#6B7280',
+        onPrimary: '#FFFFFF',
+      },
+      headingWeight: 900,
+      radius: 14,
+      motion: 'calm',
+      uppercaseHeadlines: false,
+      look: 'flat',
+    }),
+    backgrounds: ['gradient'],
+    entrances: ['rise'],
+    transitions: ['fade'],
+    transitionSeconds: 0.35,
+    subtitleStyle: 'boxed',
+    mediaSources: ['assets'],
+    mediaCoverage: 'none',
+    ownCuts: true,
+    directorGuide: [
+      'Opening scene: kind "title" with headline = the organisation name (or its acronym), body = its full name or a short description, subheadline = its motto or slogan (shown in a pill), items = one short line such as "Depuis 1994" (or none).',
+      'Information scenes, one topic each, about 6 to 12 seconds: subheadline = a short category label in capitals (e.g. "ORGANE DE SUIVI", "À RETENIR"), headline = the topic (2 to 5 words).',
+      '"text": body = a short highlighted tag such as "MANDAT 2026 / 2027" (under 30 characters) or one sentence.',
+      '"bullets": body = a one-line tagline under the heading; items = the list shown in a card (the first item may end with ":" to title the card, e.g. "5 membres :").',
+      '"steps": one card per item; write "Label : value" for dates and key facts (e.g. "Dépôt des candidatures : 05 → 24 déc. 2026") or a short name per item.',
+      'Closing statement: kind "cta" on a dark background: headline = the strong message with 1 to 3 key words in *asterisks*, body = a short line, subheadline = the main button (e.g. "Portez-vous candidat(e)"), items = an optional second button (e.g. "Mobilisons-nous !").',
+      'Last scene (when the request gives contacts): kind "title" with subheadline = the motto, body = a small label such as "Informations", headline = the phone number, website or e-mail given in the request.',
+      'The narration names every list item and card in order: each one appears when the voice says it.',
+    ].join(' '),
   },
   elegant: {
     id: 'elegant',

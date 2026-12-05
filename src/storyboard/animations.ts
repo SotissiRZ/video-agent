@@ -16,7 +16,7 @@ export const applyAnimations = (storyboard: Storyboard, style: StyleDefinition):
     const next = storyboard.scenes[i + 1];
     const maxTransition = next ? Math.floor(Math.min(scene.durationInFrames, next.durationInFrames) / 3) : 0;
     // The AI director's cut for this moment, else the style's own rotation.
-    const type = isLast ? 'none' : scene.staging?.cut ?? style.transitions[i % style.transitions.length]!;
+    const type = isLast ? 'none' : (style.ownCuts ? undefined : scene.staging?.cut) ?? style.transitions[i % style.transitions.length]!;
     return {
       ...scene,
       background: { ...scene.background, variant: scene.media && scene.kind !== 'image' ? 'media' : background },

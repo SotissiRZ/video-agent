@@ -147,6 +147,12 @@ export const ThemeSchema = z.object({
   uppercaseHeadlines: z.boolean().default(false),
   /** Neon halo around the text (futuristic style). */
   glow: z.boolean().default(false),
+  /**
+   * Scene layouts: "default" (motion design over pictures and animated backgrounds) or "flat"
+   * (institutional flat design: white page, brand-colour diagonal band, small logo on top,
+   * left-aligned labels, headings and cards that appear with the voice, no photos).
+   */
+  look: z.enum(['default', 'flat']).default('default'),
 });
 export type Theme = z.infer<typeof ThemeSchema>;
 

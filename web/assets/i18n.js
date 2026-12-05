@@ -1681,8 +1681,8 @@ export const TEMPLATE_NAMES = {
   en: { advertisement: 'Advertisement', 'local-business': 'Local business', 'product-presentation': 'Product presentation', tutorial: 'Tutorial', announcement: 'Announcement', 'social-media': 'Social media', 'app-demo': 'App demo', storytelling: 'Storytelling' },
 };
 export const STYLE_NAMES = {
-  fr: { modern: 'Moderne', vibrant: 'Vibrant', minimal: 'Minimal', corporate: 'Corporate', elegant: 'Élégant', playful: 'Ludique', tech: 'Tech', futuristic: 'Futuriste', warm: 'Chaleureux' },
-  en: { modern: 'Modern', vibrant: 'Vibrant', minimal: 'Minimal', corporate: 'Corporate', elegant: 'Elegant', playful: 'Playful', tech: 'Tech', futuristic: 'Futuristic', warm: 'Warm' },
+  fr: { modern: 'Moderne', vibrant: 'Vibrant', minimal: 'Minimal', corporate: 'Corporate', elegant: 'Élégant', playful: 'Ludique', tech: 'Tech', futuristic: 'Futuriste', warm: 'Chaleureux', institutional: 'Institutionnel' },
+  en: { modern: 'Modern', vibrant: 'Vibrant', minimal: 'Minimal', corporate: 'Corporate', elegant: 'Elegant', playful: 'Playful', tech: 'Tech', futuristic: 'Futuristic', warm: 'Warm', institutional: 'Institutional' },
 };
 
 export const getLang = () => (document.documentElement.lang === 'en' ? 'en' : 'fr');
