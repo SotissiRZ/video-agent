@@ -51,11 +51,28 @@ describe('institutional (flat) style', () => {
 });
 
 describe('song styles', () => {
-  it('describes Congolese rumba and zouk to the composer by their own sound', async () => {
-    const { styleTags } = await import('../src/providers/music/elevenlabs-song');
-    expect(styleTags('Rumba congolaise')[0]).toBe('Congolese rumba music');
-    expect(styleTags('Rumba congolaise').join(' ')).toMatch(/soukous|sebene/);
-    expect(styleTags('Zouk')[0]).toBe('zouk music');
-    expect(styleTags('Afropop')).toEqual(['Afropop music']);
+  it('describes Congolese rumba and zouk by their own sound, and what they are not', async () => {
+    const { genreProfile } = await import('../src/providers/music/genres');
+    const rumba = genreProfile('Rumba congolaise', 'Romantique');
+    expect(rumba.positive[0]).toBe('Congolese rumba');
+    expect(rumba.negative).toEqual(expect.arrayContaining(['Cuban rumba', 'salsa']));
+    expect(rumba.finale?.join(' ')).toMatch(/sebene/);
+    expect(genreProfile('Zouk', 'Romantique').positive.join(' ')).toMatch(/zouk love.*Antilles/);
+    expect(genreProfile('Zouk', 'Joyeux et festif').positive.join(' ')).toMatch(/125 BPM/);
+    expect(genreProfile('Afropop')).toEqual({ positive: ['Afropop music'], negative: [] });
+  });
+
+  it('sends the sebene on the last section and the styles to avoid on every section', async () => {
+    const { compositionChunks } = await import('../src/providers/music/elevenlabs-song');
+    const { genreProfile } = await import('../src/providers/music/genres');
+    const genre = genreProfile('Rumba congolaise');
+    const sections = [
+      { name: 'Verse 1', lines: ['a', 'b'] },
+      { name: 'Chorus', lines: ['c', 'd'] },
+    ];
+    const chunks = compositionChunks(sections, 90, genre.positive, undefined, genre);
+    expect(chunks[0]!.positive_styles.join(' ')).not.toMatch(/sebene/);
+    expect(chunks[1]!.positive_styles.join(' ')).toMatch(/sebene/);
+    expect(chunks.every((c) => c.negative_styles.includes('Cuban rumba'))).toBe(true);
   });
 });

@@ -55,6 +55,7 @@ import { cancelPublication, createPublication, listPublications, publicPublicati
 import { Worker } from './worker';
 import { addSongUsage, createSongDraft, fitLyrics, songVersions, lyricLineBudget, lyricsTooLong, MAX_LINE_CHARS, MAX_SECTION_LINES, deleteSong, getSong, listSongs, publicSong, removeSongPreviews, SONG_ID, songDirectory, songPreviewFile, updateSongLyrics, type SongRow } from './songs';
 import { makeAudioPreview, softenSongEdges } from '../audio/ffmpeg';
+import { genreProfile } from '../providers/music/genres';
 import { UsageMeter } from '../core/usage';
 import { planConfig, planLLM } from './plan-providers';
 import { costReport } from './costs';
@@ -717,6 +718,7 @@ export const createSaasApp = async (initialConfig: AppConfig, options: SaasOptio
           }
         } else {
           let generated: Awaited<ReturnType<NonNullable<typeof lyricProvider>['generate']>>;
+          const songGenre = genreProfile(body.style, body.mood);
           try {
             generated = await lyricProvider!.generate({
               system:
@@ -725,7 +727,7 @@ export const createSaasApp = async (initialConfig: AppConfig, options: SaasOptio
               messages: [
                 {
                   role: 'user',
-                  content: `Brief: ${body.prompt}\nMusical style: ${body.style}\nMood: ${body.mood}\nSong length: ${body.durationSec ?? 90} seconds. Write about ${budget.sung} sung lines in ${budget.sections} sections (for example a verse and a chorus), no more.`,
+                  content: `Brief: ${body.prompt}\nMusical style: ${body.style}${songGenre.lyrics ? `\nHow lyrics are written in this style: ${songGenre.lyrics}` : ''}\nMood: ${body.mood}\nSong length: ${body.durationSec ?? 90} seconds. Write about ${budget.sung} sung lines in ${budget.sections} sections (for example a verse and a chorus), no more.`,
                 },
               ],
               maxTokens: 1600,

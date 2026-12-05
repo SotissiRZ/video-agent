@@ -1,6 +1,7 @@
 /** ElevenLabs Music composition-plan generation for songs with user-provided lyrics. */
 import { ProviderError } from '../../core/errors';
 import { httpBufferWithHeaders } from '../http';
+import { genreProfile } from './genres';
 import { lyricSections, lyricsProblem, MAX_SECTION_LINES, type LyricSection } from './lyrics';
 
 export interface SongGenerationRequest {
@@ -22,20 +23,6 @@ export interface ComposedSong {
   songId?: string;
 }
 
-/**
- * What a style of the form means to the composer: African and Caribbean genres get their own
- * instruments and grooves, so "Rumba congolaise" is not read as a Cuban or ballroom rumba.
- */
-const STYLE_TAGS: Array<[RegExp, string[]]> = [
-  [/rumba|soukous|ndombolo/i, ['Congolese rumba music', 'soukous-style interlocking clean electric lead guitars', 'sebene guitar break', 'warm Lingala-style vocal harmonies', 'bass and rumba percussion groove']],
-  [/zouk/i, ['zouk music', 'French Antilles zouk love groove', 'smooth syncopated drum machine and percussion', 'lush synth pads', 'romantic sensual vocals']],
-  [/coup[eé][- ]d[eé]cal[eé]/i, ['coupé-décalé music', 'Ivorian dance music', 'fast festive percussion']],
-  [/gnaoua|gnawa/i, ['gnawa music', 'guembri bass lute', 'krakeb metal castanets', 'call-and-response chants']],
-];
-
-/** Composer styles for the chosen song style (its own name when it has no special tags). */
-export const styleTags = (style: string): string[] => STYLE_TAGS.find(([re]) => re.test(style))?.[1] ?? [`${style} music`];
-
 const MIN_CHUNK_MS = 3000;
 const MAX_CHUNK_MS = 120_000;
 
@@ -52,7 +39,13 @@ export const songEdgesSec = (durationSec: number): { intro: number; outro: numbe
  * The first chunk also carries the instrumental intro, the last one the outro (extra time and a
  * style instruction for each), so the song neither starts on the first word nor stops dead.
  */
-export const compositionChunks = (sections: LyricSection[], durationSec: number, styles: string[], edges = songEdgesSec(durationSec)) => {
+export const compositionChunks = (
+  sections: LyricSection[],
+  durationSec: number,
+  styles: string[],
+  edges = songEdgesSec(durationSec),
+  genre: { negative?: string[]; finale?: string[] } = {},
+) => {
   const totalMs = Math.round(durationSec * 1000);
   const edgeMs = Math.round((edges.intro + edges.outro) * 1000);
   const parts = sections.map((s) => ({ names: [s.name], lines: [...s.lines] }));
@@ -89,9 +82,11 @@ export const compositionChunks = (sections: LyricSection[], durationSec: number,
       ...styles,
       `${p.names.join(' and ')} of the song`,
       ...(i === 0 && edges.intro ? [`starts with a ${edges.intro}-second instrumental intro before the first vocals`] : []),
+      // The genre's own ending (the sebene of a Congolese rumba), on the last sung section of a real song.
+      ...(i === parts.length - 1 && parts.length > 1 ? genre.finale ?? [] : []),
       ...(i === parts.length - 1 && edges.outro ? [`ends with a ${edges.outro}-second instrumental outro that fades out gently, no abrupt ending`] : []),
     ],
-    negative_styles: [] as string[],
+    negative_styles: [...(genre.negative ?? [])],
   }));
 };
 
@@ -112,15 +107,16 @@ export class ElevenLabsSongProvider {
     const problem = lyricsProblem(request.lyrics);
     if (problem) throw new ProviderError('elevenlabs-music', `Invalid lyrics (${problem}): at most ${MAX_SECTION_LINES} lines per section, each no longer than 200 characters.`);
     const durationSec = Math.max(3, Math.min(600, Math.round(request.durationSec)));
+    const genre = genreProfile(request.style, request.mood);
     const styles = [
-      ...styleTags(request.style),
+      ...genre.positive,
       `${request.mood} mood`,
       'song with vocals',
       'sing the provided lyrics',
       'clear lead vocal',
       'high quality production',
     ];
-    const chunks = compositionChunks(lyricSections(request.lyrics), durationSec, styles);
+    const chunks = compositionChunks(lyricSections(request.lyrics), durationSec, styles, undefined, genre);
     const reference = request.previousSongId
       ? { song_id: request.previousSongId, range: { start_ms: 0, end_ms: Math.max(3000, Math.min(30_000, Math.round((request.previousDurationSec ?? 30) * 1000))) } }
       : undefined;
