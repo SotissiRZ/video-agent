@@ -30,6 +30,8 @@ export interface SongRow {
   lyrics: string;
   style: string;
   mood: string;
+  /** Who sings: auto, female, male, duet, choir. */
+  vocal: string;
   duration_sec: number;
   status: SongStatus;
   error: string | null;
@@ -55,6 +57,7 @@ export const publicSong = (song: SongRow) => ({
   lyrics: song.lyrics,
   style: song.style,
   mood: song.mood,
+  vocal: song.vocal ?? 'auto',
   durationSec: song.duration_sec,
   status: song.status,
   exportPaid: song.export_paid,
@@ -123,16 +126,16 @@ export const createSongDraft = async (
   db: Db,
   config: AppConfig,
   userId: string,
-  input: { prompt: string; title: string; lyrics: string; style: string; mood: string; durationSec: number },
+  input: { prompt: string; title: string; lyrics: string; style: string; mood: string; vocal?: string; durationSec: number },
 ): Promise<SongRow> => {
   const id = crypto.randomUUID();
   const dir = songDirectory(config, userId, id);
   fs.mkdirSync(dir, { recursive: true });
   try {
     const row = await db.one<SongRow>(
-      `INSERT INTO songs (id, user_id, prompt, title, lyrics, style, mood, duration_sec)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-      [id, userId, input.prompt, input.title, input.lyrics, input.style, input.mood, input.durationSec],
+      `INSERT INTO songs (id, user_id, prompt, title, lyrics, style, mood, duration_sec, vocal)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      [id, userId, input.prompt, input.title, input.lyrics, input.style, input.mood, input.durationSec, input.vocal ?? 'auto'],
     );
     if (!row) throw new Error('Song draft insert returned no record');
     return row;

@@ -1,13 +1,15 @@
 /** ElevenLabs Music composition-plan generation for songs with user-provided lyrics. */
 import { ProviderError } from '../../core/errors';
 import { httpBufferWithHeaders } from '../http';
-import { genreProfile } from './genres';
+import { genreProfile, vocalProfile } from './genres';
 import { lyricSections, lyricsProblem, MAX_SECTION_LINES, type LyricSection } from './lyrics';
 
 export interface SongGenerationRequest {
   lyrics: string;
   style: string;
   mood: string;
+  /** Who sings (female, male, duet, choir); absent or "auto": the composer decides. */
+  vocal?: string;
   durationSec: number;
   /** Same seed for every version of a song, so a lyrics correction keeps its sound (best effort). */
   seed?: number;
@@ -107,9 +109,12 @@ export class ElevenLabsSongProvider {
     const problem = lyricsProblem(request.lyrics);
     if (problem) throw new ProviderError('elevenlabs-music', `Invalid lyrics (${problem}): at most ${MAX_SECTION_LINES} lines per section, each no longer than 200 characters.`);
     const durationSec = Math.max(3, Math.min(600, Math.round(request.durationSec)));
-    const genre = genreProfile(request.style, request.mood);
+    const style = genreProfile(request.style, request.mood);
+    const voice = vocalProfile(request.vocal);
+    const genre = { ...style, negative: [...style.negative, ...(voice?.negative ?? [])] };
     const styles = [
       ...genre.positive,
+      ...(voice?.positive ?? []),
       `${request.mood} mood`,
       'song with vocals',
       'sing the provided lyrics',

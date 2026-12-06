@@ -62,6 +62,22 @@ describe('song styles', () => {
     expect(genreProfile('Afropop')).toEqual({ positive: ['Afropop music'], negative: [] });
   });
 
+  it('asks the composer for the chosen voice, and for no other', async () => {
+    const { vi } = await import('vitest');
+    const { ElevenLabsSongProvider } = await import('../src/providers/music/elevenlabs-song');
+    const fetchMock = vi.fn(async () => new Response(new Uint8Array([1])));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      await new ElevenLabsSongProvider('k').generate({ lyrics: '[Verse]\nUne ligne\n[Chorus]\nUn refrain', style: 'Zouk', mood: 'Romantic and tender', vocal: 'female', durationSec: 60 });
+      const body = JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+      const chunk = body.composition_plan.chunks[0];
+      expect(chunk.positive_styles).toContain('female lead vocalist');
+      expect(chunk.negative_styles).toEqual(expect.arrayContaining(['male lead vocal', 'reggaeton']));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('sends the sebene on the last section and the styles to avoid on every section', async () => {
     const { compositionChunks } = await import('../src/providers/music/elevenlabs-song');
     const { genreProfile } = await import('../src/providers/music/genres');

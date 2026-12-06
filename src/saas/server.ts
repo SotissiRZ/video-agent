@@ -55,7 +55,7 @@ import { cancelPublication, createPublication, listPublications, publicPublicati
 import { Worker } from './worker';
 import { addSongUsage, createSongDraft, fitLyrics, songVersions, lyricLineBudget, lyricsTooLong, MAX_LINE_CHARS, MAX_SECTION_LINES, deleteSong, getSong, listSongs, publicSong, removeSongPreviews, SONG_ID, songDirectory, songPreviewFile, updateSongLyrics, type SongRow } from './songs';
 import { makeAudioPreview, softenSongEdges } from '../audio/ffmpeg';
-import { genreProfile } from '../providers/music/genres';
+import { genreProfile, SONG_VOCALS, vocalProfile } from '../providers/music/genres';
 import { UsageMeter } from '../core/usage';
 import { planConfig, planLLM } from './plan-providers';
 import { costReport } from './costs';
@@ -110,6 +110,7 @@ const SongDraftSchema = z.object({
   prompt: z.string().trim().min(3).max(2000),
   style: z.string().trim().min(2).max(80),
   mood: z.string().trim().min(2).max(80),
+  vocal: z.enum(SONG_VOCALS).default('auto'),
   durationSec: z.number().int().min(30).max(120).default(90),
 });
 const SongLyricsSchema = z.object({
@@ -149,7 +150,7 @@ export interface SaasOptions {
   /** fetch used for GeniusPay / YouCan Pay calls. */
   paymentFetch?: typeof fetch;
   /** Test seam for the standalone song provider. */
-  songGenerator?: (request: { lyrics: string; style: string; mood: string; durationSec: number }) => Promise<Buffer>;
+  songGenerator?: (request: { lyrics: string; style: string; mood: string; vocal?: string; durationSec: number }) => Promise<Buffer>;
   /** Test seam for song lyric drafting. */
   /** Test seam: ElevenLabs voice cloning. */
   voiceCloner?: VoiceCloner;
@@ -432,9 +433,9 @@ export const createSaasApp = async (initialConfig: AppConfig, options: SaasOptio
     const currentConfig = config;
     // A correction keeps the sound of the previous version: same seed, conditioned on its audio.
     const generate = options.songGenerator
-      ? async (input: { lyrics: string; style: string; mood: string; durationSec: number }) => ({ audio: await options.songGenerator!(input), songId: undefined as string | undefined })
+      ? async (input: { lyrics: string; style: string; mood: string; vocal?: string; durationSec: number }) => ({ audio: await options.songGenerator!(input), songId: undefined as string | undefined })
       : currentConfig.env.ELEVENLABS_API_KEY
-        ? (input: { lyrics: string; style: string; mood: string; durationSec: number }) =>
+        ? (input: { lyrics: string; style: string; mood: string; vocal?: string; durationSec: number }) =>
             new ElevenLabsSongProvider(currentConfig.env.ELEVENLABS_API_KEY!).compose({
               ...input,
               seed: song.seed ?? undefined,
@@ -453,7 +454,7 @@ export const createSaasApp = async (initialConfig: AppConfig, options: SaasOptio
       void db.query("UPDATE songs SET heartbeat_at = now() WHERE id = $1 AND status = 'running'", [song.id]).catch((err) => logger.warn(`song ${song.id} heartbeat failed: ${errorMessage(err)}`));
     }, 30_000);
     try {
-      const { audio, songId } = await generate({ lyrics: song.lyrics, style: song.style, mood: song.mood, durationSec: song.duration_sec });
+      const { audio, songId } = await generate({ lyrics: song.lyrics, style: song.style, mood: song.mood, vocal: song.vocal, durationSec: song.duration_sec });
       if (!audio.length) throw new Error('ElevenLabs a renvoyé un fichier audio vide.');
       await addSongUsage(db, song.id, [{ kind: 'music', provider: 'elevenlabs', model: 'music', calls: 1, seconds: song.duration_sec }], plan);
       fs.mkdirSync(dir, { recursive: true });
@@ -719,6 +720,7 @@ export const createSaasApp = async (initialConfig: AppConfig, options: SaasOptio
         } else {
           let generated: Awaited<ReturnType<NonNullable<typeof lyricProvider>['generate']>>;
           const songGenre = genreProfile(body.style, body.mood);
+          const songVoice = vocalProfile(body.vocal);
           try {
             generated = await lyricProvider!.generate({
               system:
@@ -727,7 +729,7 @@ export const createSaasApp = async (initialConfig: AppConfig, options: SaasOptio
               messages: [
                 {
                   role: 'user',
-                  content: `Brief: ${body.prompt}\nMusical style: ${body.style}${songGenre.lyrics ? `\nHow lyrics are written in this style: ${songGenre.lyrics}` : ''}\nMood: ${body.mood}\nSong length: ${body.durationSec ?? 90} seconds. Write about ${budget.sung} sung lines in ${budget.sections} sections (for example a verse and a chorus), no more.`,
+                  content: `Brief: ${body.prompt}\nMusical style: ${body.style}${songGenre.lyrics ? `\nHow lyrics are written in this style: ${songGenre.lyrics}` : ''}${songVoice?.lyrics ? `\nVoice: ${songVoice.lyrics}` : ''}\nMood: ${body.mood}\nSong length: ${body.durationSec ?? 90} seconds. Write about ${budget.sung} sung lines in ${budget.sections} sections (for example a verse and a chorus), no more.`,
                 },
               ],
               maxTokens: 1600,

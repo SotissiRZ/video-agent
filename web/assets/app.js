@@ -424,6 +424,7 @@ $('songBriefForm').addEventListener('submit', async (e) => {
       prompt: $('songPrompt').value.trim(),
       style: $('songStyle').value,
       mood: $('songMood').value,
+      vocal: $('songVocal').value,
       durationSec: Number($('songDuration').value),
     });
     showSong(song);

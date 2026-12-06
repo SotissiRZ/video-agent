@@ -314,6 +314,10 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE songs ADD COLUMN provider_song_id text;
   ALTER TABLE songs ADD COLUMN versions jsonb NOT NULL DEFAULT '[]'::jsonb;
   `,
+  // 15 — who sings a song: female or male lead, a duet, a choir ("auto": the composer decides)
+  `
+  ALTER TABLE songs ADD COLUMN vocal text NOT NULL DEFAULT 'auto';
+  `,
 ];
 
 /** Apply pending migrations (serialized with an advisory lock: several containers may start together). */

@@ -69,5 +69,23 @@ const PROFILES: Array<{ match: RegExp; profile: (mood: string) => GenreProfile }
   },
 ];
 
+/** Who sings the song. The composer has no voice library: the voice is described, not chosen by id. */
+export const SONG_VOCALS = ['auto', 'female', 'male', 'duet', 'choir'] as const;
+export type SongVocal = (typeof SONG_VOCALS)[number];
+
+const VOCALS: Record<Exclude<SongVocal, 'auto'>, GenreProfile> = {
+  female: { positive: ['female lead vocalist', 'expressive female singing voice'], negative: ['male lead vocal'], lyrics: 'The song is sung by a woman: write from her point of view.' },
+  male: { positive: ['male lead vocalist', 'expressive male singing voice'], negative: ['female lead vocal'], lyrics: 'The song is sung by a man: write from his point of view.' },
+  duet: {
+    positive: ['male and female duet', 'the two voices alternate verses and sing the chorus together in harmony'],
+    negative: ['solo vocal'],
+    lyrics: 'The song is a duet between a man and a woman: one verse each, the chorus together. Write lines both can sing; no speaker labels.',
+  },
+  choir: { positive: ['lead vocal backed by a full choir', 'rich choir harmonies on the chorus'], negative: [], lyrics: 'A choir sings with the lead voice: give the chorus short lines that many voices can sing together.' },
+};
+
+/** The voice direction for the composer and the lyric writer ("auto": none). */
+export const vocalProfile = (vocal: string | undefined): GenreProfile | undefined => (vocal && vocal in VOCALS ? VOCALS[vocal as keyof typeof VOCALS] : undefined);
+
 /** The genre profile of a song style; other styles are sent by their own name. */
 export const genreProfile = (style: string, mood = ''): GenreProfile => PROFILES.find((p) => p.match.test(style))?.profile(mood) ?? { positive: [`${style} music`], negative: [] };
